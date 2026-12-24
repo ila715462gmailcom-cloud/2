@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, interactive-widget=resizes-content">
+<title>4Д Чат</title>
+<style>
+:root{--bg:#0f0f14;--bg2:#16161f;--panel:#1c1c28;--panel2:#232333;--text:#fff;--muted:#9a9ab0;--accent:#8b5cf6;--accent2:#a78bfa;--gold:#ffd700;--border:#2a2a3d;--danger:#f87171;--ok:#4ade80}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);overflow:hidden}
+body{display:flex;height:100dvh;width:100vw}
+.sidebar{width:300px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+.sidebar-header{padding:16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border)}
+.logo{width:36px;height:36px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800}
+.sidebar-header h1{font-size:1.05em}
+.sidebar-header p{font-size:.7em;color:var(--muted)}
+.chat-list{flex:1;overflow-y:auto;padding:8px}
+.chat-item{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;cursor:pointer}
+.chat-item:hover{background:var(--panel)}
+.chat-item.active{background:linear-gradient(135deg,rgba(139,92,246,.25),rgba(167,139,250,.12))}
+.chat-item .icon{width:42px;height:42px;border-radius:50%;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:1.2em}
+.chat-item .info{flex:1;min-width:0}
+.chat-item .name{font-weight:700;font-size:.92em}
+.chat-item .preview{font-size:.72em;color:var(--muted);margin-top:2px}
+.mobile-rooms{display:none;gap:8px;padding:8px 12px;background:var(--bg2);border-bottom:1px solid var(--border);overflow-x:auto;flex-shrink:0}
+.mobile-rooms::-webkit-scrollbar{display:none}
+.mobile-room{padding:8px 16px;border-radius:20px;background:var(--panel);border:1px solid var(--border);color:var(--text);font-weight:700;font-size:.85em;white-space:nowrap;cursor:pointer}
+.mobile-room.active{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent}
+.main{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--bg)}
+.chat-header{padding:12px 18px;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-shrink:0}
+.chat-header h2{font-size:1em;font-weight:800}
+.chat-header p{font-size:.7em;color:var(--muted)}
+.icon-btn{width:36px;height:36px;border:none;border-radius:12px;background:var(--panel);color:var(--text);font-size:.95em;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.icon-btn:hover{background:var(--panel2)}
+#messages{flex:1;overflow-y:auto;padding:16px 18px 8px;display:flex;flex-direction:column;gap:10px}
+.msg-row{display:flex;gap:8px;max-width:80%}
+.msg-row.me{align-self:flex-end;flex-direction:row-reverse}
+.avatar{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.85em;color:#fff;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.bubble{padding:9px 13px;border-radius:18px 18px 18px 4px;background:var(--panel);font-size:.93em;line-height:1.35;word-wrap:break-word}
+.msg-row.me .bubble{background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:18px 18px 4px 18px}
+.msg-row.creator .bubble{box-shadow:0 0 0 2px var(--gold)}
+.msg-name{font-size:.7em;font-weight:800;margin-bottom:3px;color:var(--accent2)}
+.msg-row.me .msg-name{display:none}
+.msg-time{font-size:.6em;opacity:.6;margin-top:4px;text-align:right}
+.reply-quote{font-size:.72em;opacity:.8;border-left:3px solid var(--accent2);padding-left:6px;margin-bottom:5px}
+.sticker{font-size:3em;line-height:1}
+.img-msg{max-width:220px;max-height:300px;border-radius:12px;cursor:pointer;display:block}
+.circle-msg{width:160px;height:160px;border-radius:50%;object-fit:cover;display:block;background:#000}
+.audio-msg audio{width:200px}
+.reactions{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
+.reaction{padding:2px 7px;border-radius:12px;background:var(--panel2);font-size:.75em;cursor:pointer}
+.reaction.mine{border:1px solid var(--accent2);background:rgba(139,92,246,.2)}
+.msg-actions{display:flex;gap:4px;margin-top:4px;opacity:0}
+.msg-row:hover .msg-actions{opacity:1}
+.msg-actions button{border:none;background:transparent;cursor:pointer;font-size:.75em;color:var(--muted)}
+.sys{text-align:center;font-size:.75em;color:var(--muted);font-style:italic}
+#typingIndicator{padding:0 18px 4px;font-size:.72em;color:var(--muted);font-style:italic;min-height:16px;flex-shrink:0}
+.toolbar{display:flex;gap:6px;padding:6px 14px;background:var(--bg2);align-items:center;flex-shrink:0;overflow-x:auto}
+.toolbar::-webkit-scrollbar{display:none}
+.toolbar button{width:38px;height:38px;border:none;border-radius:50%;background:var(--panel);color:var(--text);cursor:pointer;font-size:1.1em;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.composer{display:flex;gap:8px;padding:8px 14px;background:var(--bg2);border-top:1px solid var(--border);align-items:center;flex-shrink:0}
+#text{flex:1;padding:11px 15px;border-radius:22px;border:1px solid var(--border);background:var(--panel);color:var(--text);outline:none;font-size:1em}
+#text:focus{border-color:var(--accent)}
+#sendBtn{padding:0 18px;height:40px;border:none;border-radius:20px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:800;cursor:pointer;flex-shrink:0}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:100}
+.overlay.hidden{display:none}
+.login-card{background:var(--panel);border-radius:24px;padding:30px 24px;width:100%;max-width:340px;text-align:center;border:1px solid var(--border)}
+input[type=text],input[type=password]{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--border);background:var(--bg);color:var(--text);text-align:center;margin-bottom:10px;outline:none}
+.btn-main{width:100%;padding:13px;border:none;border-radius:14px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:800;cursor:pointer}
+.panel{position:absolute;bottom:110px;left:10px;right:10px;background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:10px;display:none;z-index:50;max-height:260px;overflow-y:auto}
+.panel.open{display:block}
+.emoji-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+.emoji-grid span{font-size:1.25em;text-align:center;cursor:pointer;padding:4px;border-radius:8px}
+.sticker-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.sticker-grid span{font-size:2.6em;text-align:center;cursor:pointer;padding:8px;border-radius:12px;background:var(--panel2)}
+.admin-modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;z-index:200;padding:16px}
+.admin-modal.open{display:flex}
+.admin-box{background:var(--panel);border:1px solid var(--border);border-radius:20px;width:100%;max-width:700px;max-height:85vh;overflow-y:auto;padding:18px}
+.admin-box h3{margin-bottom:12px}
+.user-row{display:flex;align-items:center;gap:8px;padding:8px;border-bottom:1px solid var(--border)}
+.user-row .nm{flex:1;font-weight:700}
+.user-row button{border:none;border-radius:8px;padding:5px 9px;cursor:pointer;font-size:.78em;background:var(--panel2);color:var(--text)}
+.admin-tabs{display:flex;gap:8px;margin-bottom:12px}
+.admin-tabs button{padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);cursor:pointer}
+.admin-tabs button.active{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent}
+@media(max-width:768px){.sidebar{display:none}.mobile-rooms{display:flex}.main{width:100%;height:100dvh}.msg-row{max-width:88%}.chat-header{padding:10px 12px}#messages{padding:12px 12px 6px}.toolbar{padding:6px 12px}.composer{padding:8px 12px;padding-bottom:max(8px, env(safe-area-inset-bottom))}.panel{left:6px;right:6px;bottom:105px}}
+</style>
+</head>
+<body>
+<div class="sidebar">
+<div class="sidebar-header"><div class="logo">4Д</div><div><h1>Чат 4Д</h1><p>MAX Style</p></div></div>
+<div class="chat-list">
+<div class="chat-item active" data-room="Общий"><div class="icon">💬</div><div class="info"><div class="name">Общий</div><div class="preview">Главный чат</div></div></div>
+<div class="chat-item" data-room="Домашка"><div class="icon">📚</div><div class="info"><div class="name">Домашка</div><div class="preview">Уроки</div></div></div>
+<div class="chat-item" data-room="Флуд"><div class="icon">🎉</div><div class="info"><div class="name">Флуд</div><div class="preview">Болталка</div></div></div>
+</div>
+</div>
+<div class="main">
+<div class="mobile-rooms" id="mobileRooms">
+<button class="mobile-room active" data-room="Общий">💬 Общий</button>
+<button class="mobile-room" data-room="Домашка">📚 Домашка</button>
+<button class="mobile-room" data-room="Флуд">🎉 Флуд</button>
+</div>
+<div class="chat-header">
+<div style="flex:1"><h2 id="roomTitle">💬 Общий</h2><p id="onlineText">Подключение...</p></div>
+<button class="icon-btn" id="searchBtn">🔍</button>
+<button class="icon-btn" id="privateBtn">✉️</button>
+<button class="icon-btn" id="avatarBtn">🖼️</button>
+<button class="icon-btn" id="adminBtn" style="display:none">🛡️</button>
+<button class="icon-btn" id="themeBtn">☀️</button>
+</div>
+<div id="searchBar" style="display:none;padding:8px 14px;background:var(--bg2);gap:6px;align-items:center">
+<input id="searchInput" placeholder="Поиск..." style="flex:1;padding:8px 12px;border-radius:14px;border:1px solid var(--border);background:var(--panel);color:var(--text);outline:none"/>
+<button class="icon-btn" id="closeSearch">✕</button>
+</div>
+<div id="messages"></div>
+<div id="typingIndicator"></div>
+<div class="toolbar" id="toolbar">
+<button type="button" id="emojiBtn">😊</button>
+<button type="button" id="stickerBtn">🎁</button>
+<button type="button" id="imgBtn">📎</button>
+<button type="button" id="voiceBtn">🎤</button>
+<button type="button" id="circleBtn">🎥</button>
+</div>
+<form class="composer" id="form">
+<input id="text" autocomplete="off" placeholder="Напишите сообщение..."/>
+<button id="sendBtn" type="submit">Отправить</button>
+</form>
+</div>
+<div class="overlay hidden" id="loginOverlay">
+<div class="login-card">
+<div style="font-size:34px">💬</div>
+<h2>Чат 4Д</h2>
+<p style="color:var(--muted);font-size:.82em;margin:6px 0 14px">Введите имя и пароль</p>
+<input id="nameInput" placeholder="Ваше имя" maxlength="20"/>
+<input id="passInput" type="password" placeholder="Пароль"/>
+<button class="btn-main" id="loginBtn">Войти →</button>
+</div>
+</div>
+<input type="file" id="imgInput" accept="image/*" hidden/>
+<input type="file" id="circleInput" accept="video/*" capture="user" hidden/>
+<input type="file" id="avatarInput" accept="image/*" hidden/>
+<div class="panel" id="emojiPanel"><div class="emoji-grid" id="emojiGrid"></div></div>
+<div class="panel" id="stickerPanel"><div class="sticker-grid" id="stickerGrid"></div></div>
+<div class="admin-modal" id="adminModal">
+<div class="admin-box">
+<h3>🛡️ Админ-панель</h3>
+<div id="adminUsers"></div>
+</div>
+</div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket=io({maxHttpBufferSize:70*1024*1024});
+const $=id=>document.getElementById(id);
+const messagesEl=$('messages'),form=$('form'),input=$('text'),loginOverlay=$('loginOverlay'),nameInput=$('nameInput'),passInput=$('passInput'),loginBtn=$('loginBtn'),onlineText=$('onlineText'),themeBtn=$('themeBtn'),adminBtn=$('adminBtn');
+let name=localStorage.getItem('chatName')||'',currentRoom=localStorage.getItem('chatRoom')||'Общий',privateMode=false,privateWith=null,typingTimeout=null,mediaRecorder=null,recordedChunks=[],role='user';
+const EMOJIS=['😀','😁','😂','🤣','😊','😍','😘','😎','🤔','😅','😭','😡','👍','👎','❤️','🔥','🎉','🙏','💯','✨','👌','🤝','🥳','😴','🤯','🤡','💩','👻','🤖','🐱','🐶','🍕','⚽','🚀','🌟','💬','📚','🎮','🎵','📸','🏆','⚡','🌈','☀️','🌙','❄️','💧','🍎','🍔','☕','🍫'];
+const STICKERS=['😺','😸','😹','😻','😼','😽','🙀','😿','😾','🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🙈','🙉','🙊','🐔','🐧','🐦','🐤','🦆','🦅','🦉','🦇','🐺','🐗','🐴','🦄','🐝','🐛','🦋','🐌','🐞','🐜','🕷','🦂','🐢','🐍','🦎','🦖','🐙','🦑','🦐','🦀','🐡','🐠','🐟','🐬','🐳','🐋','🦈','🐊','🐅','🐆','🦓','🦍','🐘','🦏','🐪','🐫','🦒','🦘','🐃','🐂','🐄','🐎','🐖','🐏','🐑','🦙','🐐','🦌','🐕','🐩','🦮','🐈','🐓','🦃','🦚','🦜','🦢','🦩','🕊','🐇','🦝','🦡','🐁','🐀','🐿','🦔'];
+$('emojiGrid').innerHTML=EMOJIS.map(e=>`<span>${e}</span>`).join('');
+$('stickerGrid').innerHTML=STICKERS.map(e=>`<span>${e}</span>`).join('');
+$('emojiBtn').onclick=()=>{$('emojiPanel').classList.toggle('open');$('stickerPanel').classList.remove('open')};
+$('stickerBtn').onclick=()=>{$('stickerPanel').classList.toggle('open');$('emojiPanel').classList.remove('open')};
+$('emojiPanel').onclick=e=>{if(e.target.tagName==='SPAN'){input.value+=e.target.textContent;input.focus();$('emojiPanel').classList.remove('open')}};
+$('stickerPanel').onclick=e=>{if(e.target.tagName==='SPAN'){sendMessage({type:'sticker',text:e.target.textContent});$('stickerPanel').classList.remove('open')}};
+if(localStorage.getItem('chatTheme')==='light')document.body.classList.add('light');
+themeBtn.textContent=document.body.classList.contains('light')?'🌙':'☀️';
+themeBtn.onclick=()=>{document.body.classList.toggle('light');localStorage.setItem('chatTheme',document.body.classList.contains('light')?'light':'dark');themeBtn.textContent=document.body.classList.contains('light')?'🌙':'☀️'};
+const COLORS=['#f5576c','#4facfe','#43e97b','#fa709a','#a18cd1','#ff9a44','#30cfd0','#f093fb'];
+function colorFor(n){let h=0;for(let i=0;i<n.length;i++)h=n.charCodeAt(i)+((h<<5)-h);return COLORS[Math.abs(h)%COLORS.length]}
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtTime=ts=>{const d=new Date(ts);return d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0')};
+function connectAndJoin(){socket.emit('join',{name,room:currentRoom,password:localStorage.getItem('chatPass')||''});onlineText.textContent='Вы в чате как '+name}
+if(name)loginOverlay.classList.add('hidden');else{loginOverlay.classList.remove('hidden');nameInput.focus()}
+loginBtn.onclick=()=>{const v=nameInput.value.trim();const p=passInput.value.trim();if(!v)return nameInput.focus();if(!p)return passInput.focus();name=v;localStorage.setItem('chatName',name);localStorage.setItem('chatPass',p);loginOverlay.classList.add('hidden');connectAndJoin()};
+socket.on('authError',msg=>{alert(msg);localStorage.removeItem('chatPass');loginOverlay.classList.remove('hidden')});
+socket.on('role',r=>{role=r;if(r==='creator'||r==='admin')adminBtn.style.display='flex'});
+document.querySelectorAll('.chat-item, .mobile-room').forEach(item=>{item.onclick=()=>{const room=item.dataset.room;if(room===currentRoom)return;currentRoom=room;localStorage.setItem('chatRoom',room);document.querySelectorAll('.chat-item, .mobile-room').forEach(i=>i.classList.remove('active'));document.querySelectorAll(`[data-room="${room}"]`).forEach(i=>i.classList.add('active'));$('roomTitle').textContent=item.textContent.trim();messagesEl.innerHTML='';socket.emit('switchRoom',room)}});
+function sendMessage(msg){if(privateMode&&privateWith)socket.emit('privateMessage',{to:privateWith,text:msg.text||''});else socket.emit('message',msg)}
+$('searchBtn').onclick=()=>{$('searchBar').style.display='flex';$('searchInput').focus()};
+$('closeSearch').onclick=()=>{$('searchBar').style.display='none';$('searchInput').value='';filterMessages('')};
+$('searchInput').oninput=e=>filterMessages(e.target.value.toLowerCase());
+function filterMessages(q){messagesEl.querySelectorAll('.msg-row').forEach(row=>{row.style.display=(!q||row.textContent.toLowerCase().includes(q))?'':'none'})}
+$('privateBtn').onclick=()=>{if(privateMode){privateMode=false;privateWith=null;messagesEl.innerHTML='';socket.emit('switchRoom',currentRoom);return}const to=prompt('Кому написать? (имя)');if(!to)return;privateMode=true;privateWith=to;socket.emit('getPrivateHistory',{with:to})};
+$('avatarBtn').onclick=()=>$('avatarInput').click();
+$('avatarInput').onchange=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>socket.emit('setAvatar',{name,avatar:r.result});r.readAsDataURL(file);e.target.value=''};
+function buildMessage(m){const isMe=m.name===name;const row=document.createElement('div');row.className='msg-row'+(isMe?' me':'')+(m.role==='creator'?' creator':'');row.dataset.id=m.id;const av=document.createElement('div');av.className='avatar';av.style.background=colorFor(m.name);av.textContent=m.name.charAt(0).toUpperCase();const wrap=document.createElement('div');const bubble=document.createElement('div');bubble.className='bubble';let inner=isMe?'':`<div class="msg-name">${esc(m.name)}${m.role==='creator'?' 👑':''}</div>`;if(m.replyTo)inner+=`<div class="reply-quote">${esc(m.replyTo)}</div>`;if(m.type==='sticker')inner+=`<div class="sticker">${esc(m.text)}</div>`;else if(m.type==='image')inner+=`<img class="img-msg" src="${m.data}" onclick="window.open(this.src,'_blank')"/>`;else if(m.type==='circle')inner+=`<video class="circle-msg" src="${m.data}" controls playsinline></video>`;else if(m.type==='audio')inner+=`<div class="audio-msg"><audio src="${m.data}" controls></audio></div>`;else inner+=esc(m.text);inner+=`<div class="msg-time">${fmtTime(m.time)}</div>`;bubble.innerHTML=inner;wrap.appendChild(bubble);if(m.reactions&&Object.keys(m.reactions).length){const reactions=document.createElement('div');reactions.className='reactions';Object.entries(m.reactions).forEach(([emoji,users])=>{const r=document.createElement('span');r.className='reaction'+(users.includes(name)?' mine':'');r.textContent=`${emoji} ${users.length}`;r.onclick=()=>socket.emit('react',{msgId:m.id,emoji});reactions.appendChild(r)});wrap.appendChild(reactions)}const actions=document.createElement('div');actions.className='msg-actions';['👍','❤️','😂'].forEach(e=>{const b=document.createElement('button');b.textContent=e;b.onclick=()=>socket.emit('react',{msgId:m.id,emoji:e});actions.appendChild(b)});const replyBtn=document.createElement('button');replyBtn.textContent='↩️';replyBtn.onclick=()=>{input.value=`[Ответ: ${m.name}: ${m.text.slice(0,30)}] `;input.focus()};actions.appendChild(replyBtn);wrap.appendChild(actions);row.appendChild(av);row.appendChild(wrap);return row}
+function addMessage(m){messagesEl.appendChild(buildMessage(m));messagesEl.scrollTop=messagesEl.scrollHeight}
+function addSystem(t){const d=document.createElement('div');d.className='sys';d.textContent=t;messagesEl.appendChild(d);messagesEl.scrollTop=messagesEl.scrollHeight}
+socket.on('connect',()=>{if(name)connectAndJoin()});
+socket.on('disconnect',()=>{onlineText.textContent='Соединение потеряно...'});
+socket.on('history',list=>{if(privateMode)return;messagesEl.innerHTML='';list.forEach(addMessage)});
+socket.on('message',m=>{if(!privateMode)addMessage(m)});
+socket.on('privateMessage',m=>{if(privateMode)addMessage(m)});
+socket.on('privateHistory',({with:other,messages})=>{if(!privateMode||other!==privateWith)return;messagesEl.innerHTML='';messages.forEach(m=>messagesEl.appendChild(buildMessage(m)))});
+socket.on('messageUpdate',m=>{const old=messagesEl.querySelector(`[data-id="${m.id}"]`);if(old)old.replaceWith(buildMessage(m))});
+socket.on('messageDelete',id=>{const old=messagesEl.querySelector(`[data-id="${id}"]`);if(old)old.remove()});
+socket.on('system',addSystem);
+socket.on('typing',({name:who,isTyping})=>{if(who!==name)typingIndicator.textContent=isTyping?`${who} печатает...`:''});
+socket.on('kicked',msg=>{alert(msg);localStorage.removeItem('chatPass');location.reload()});
+form.onsubmit=e=>{e.preventDefault();const t=input.value.trim();if(!t||!name)return;let replyTo=null;const m=t.match(/^\[Ответ: (.+?): (.+?)\] /);if(m){replyTo=`${m[1]}: ${m[2]}`;input.value=t.replace(/^\[Ответ: .+?\] /,'')}sendMessage({type:'text',text:t,replyTo});input.value='';input.focus();socket.emit('typing',false)};
+input.oninput=()=>{if(!name)return;socket.emit('typing',input.value.length>0);clearTimeout(typingTimeout);typingTimeout=setTimeout(()=>socket.emit('typing',false),1500)};
+$('imgBtn').onclick=()=>$('imgInput').click();
+$('imgInput').onchange=e=>{const file=e.target.files[0];if(!file)return;if(file.size>67*1024*1024)return alert('Больше 67 МБ');const r=new FileReader();r.onload=()=>sendMessage({type:'image',data:r.result});r.readAsDataURL(file);e.target.value=''};
+$('voiceBtn').onclick=async()=>{if(!navigator.mediaDevices||!window.MediaRecorder)return alert('Не поддерживается');if(mediaRecorder&&mediaRecorder.state==='recording'){mediaRecorder.stop();return}try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});recordedChunks=[];mediaRecorder=new MediaRecorder(stream);mediaRecorder.ondataavailable=e=>{if(e.data.size)recordedChunks.push(e.data)};mediaRecorder.onstop=()=>{stream.getTracks().forEach(t=>t.stop());const blob=new Blob(recordedChunks,{type:'audio/webm'});const r=new FileReader();r.onload=()=>sendMessage({type:'audio',data:r.result});r.readAsDataURL(blob)};mediaRecorder.start();$('voiceBtn').textContent='⏹';setTimeout(()=>{if(mediaRecorder&&mediaRecorder.state==='recording')mediaRecorder.stop()},60000)}catch(e){alert('Нет доступа к микрофону')}};
+$('circleBtn').onclick=()=>$('circleInput').click();
+$('circleInput').onchange=e=>{const file=e.target.files[0];if(!file)return;if(file.size>67*1024*1024)return alert('Больше 67 МБ');const r=new FileReader();r.onload=()=>sendMessage({type:'circle',data:r.result});r.readAsDataURL(file);e.target.value=''};
+// Админка
+adminBtn.onclick=()=>{$('adminModal').classList.add('open');socket.emit('admin:getUsers')};
+socket.on('admin:users',users=>{const box=$('adminUsers');box.innerHTML='';users.forEach(u=>{const row=document.createElement('div');row.className='user-row';row.innerHTML=`<span class="nm">${esc(u.name)} ${u.role==='creator'?'👑':u.role==='admin'?'🛡️':''}</span>`;if(!['Илья','Маргарита Олеговна'].includes(u.name)){const b=document.createElement('button');b.textContent='Сделать админом';b.onclick=()=>socket.emit('admin:setRole',{name:u.name,role:'admin'});row.appendChild(b);const bl=document.createElement('button');bl.textContent=u.blocked?'Разблокировать':'Заблокировать';bl.onclick=()=>socket.emit('admin:block',{name:u.name,blocked:!u.blocked});row.appendChild(bl);const k=document.createElement('button');k.textContent='Кикнуть';k.onclick=()=>socket.emit('admin:kick',{name:u.name});row.appendChild(k);const d=document.createElement('button');d.textContent='Удалить';d.onclick=()=>{if(confirm('Удалить аккаунт?'))socket.emit('admin:deleteUser',{name:u.name})};row.appendChild(d)}box.appendChild(row)})});
+</script>
+</body>
+</html>
